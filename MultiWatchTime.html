@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Multi Watch Time Browser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161922;
+    --surface2: #1e2330;
+    --border: #2a2f3d;
+    --accent: #4f8ef7;
+    --accent2: #7c5cfc;
+    --red: #f74f4f;
+    --green: #4fde8a;
+    --text: #e8ecf4;
+    --muted: #7a839a;
+    --panel-bg: #0a0c10;
+    --radius: 12px;
+    --glass: rgba(255,255,255,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ─── TITLEBAR ─── */
+  .titlebar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .logo-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+
+  .url-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    flex: 1;
+    min-width: 180px;
+    transition: border-color 0.2s;
+  }
+  .url-input-wrap:focus-within { border-color: var(--accent); }
+  .url-input-wrap span { font-size: 12px; color: var(--muted); white-space: nowrap; font-family: 'JetBrains Mono', monospace; }
+  .url-input-wrap input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    flex: 1;
+    min-width: 60px;
+  }
+  .url-input-wrap input::placeholder { color: var(--muted); }
+
+  .btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #6fa3ff; transform: translateY(-1px); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { background: #ff6b6b; }
+  .btn-ghost { background: var(--glass); border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { background: var(--surface2); }
+  .btn-green { background: var(--green); color: #0a0c10; }
+  .btn-green:hover { background: #5fffa0; }
+
+  /* Grid layout selector */
+  .grid-selector {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  .grid-btn {
+    padding: 4px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    font-family: 'Outfit', sans-serif;
+  }
+  .grid-btn.active { background: var(--accent); color: #fff; }
+  .grid-btn:hover:not(.active) { color: var(--text); background: var(--glass); }
+
+  .refresh-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .refresh-wrap input[type=number] {
+    width: 42px;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* Status bar */
+  .statusbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .status-dot.live { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 1.5s infinite; }
+  .status-dot.idle { background: var(--muted); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* ─── PANEL GRID ─── */
+  .grid-container {
+    flex: 1;
+    display: grid;
+    gap: 6px;
+    padding: 6px;
+    overflow: hidden;
+    transition: grid-template-columns 0.3s, grid-template-rows 0.3s;
+  }
+
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+  .panel:hover { border-color: rgba(79,142,247,0.4); }
+  .panel.active-panel { border-color: var(--accent); }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-num {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(79,142,247,0.12);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .panel-url-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 4px 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .panel-url-input:focus { border-color: var(--accent); }
+  .panel-url-input::placeholder { color: var(--muted); }
+
+  .panel-actions {
+    display: flex; gap: 4px;
+  }
+  .panel-btn {
+    width: 24px; height: 24px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    background: var(--glass);
+    color: var(--muted);
+  }
+  .panel-btn:hover { background: var(--surface); color: var(--text); }
+  .panel-btn.go { background: rgba(79,142,247,0.15); color: var(--accent); }
+  .panel-btn.go:hover { background: var(--accent); color: #fff; }
+  .panel-btn.reload { color: var(--green); }
+
+  .panel-frame-wrap {
+    flex: 1;
+    position: relative;
+    background: #000;
+    overflow: hidden;
+  }
+  .panel-frame-wrap iframe {
+    width: 100%; height: 100%;
+    border: none;
+    display: block;
+  }
+
+  .panel-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--panel-bg);
+    transition: opacity 0.3s;
+  }
+  .panel-overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay-icon { font-size: 36px; opacity: 0.3; }
+  .overlay-text { font-size: 12px; color: var(--muted); text-align: center; }
+
+  /* Batch URL modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    width: 480px;
+    max-width: 90vw;
+    transform: scale(0.95);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal h2 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .modal p { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .modal textarea {
+    width: 100%;
+    height: 160px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    resize: vertical;
+    margin-bottom: 14px;
+  }
+  .modal textarea:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  .refresh-timer {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    min-width: 60px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- TITLEBAR -->
+<div class="titlebar">
+  <div class="logo">
+    <div class="logo-icon">▶</div>
+    <div class="logo-name">MultiWatch Pro</div>
+  </div>
+
+  <div class="toolbar">
+    <!-- Global URL + Load All -->
+    <div class="url-input-wrap">
+      <span>URL</span>
+      <input type="text" id="globalUrl" placeholder="https://youtube.com/watch?v=... or any site" />
+    </div>
+    <button class="btn btn-primary" onclick="loadAllPanels()">▶ Load All</button>
+    <button class="btn btn-ghost" onclick="openBatchModal()">📋 Batch URLs</button>
+
+    <!-- Grid size -->
+    <div class="grid-selector">
+      <button class="grid-btn active" data-cols="2" data-rows="1" onclick="setGrid(2,1,this)">1×2</button>
+      <button class="grid-btn" data-cols="2" data-rows="2" onclick="setGrid(2,2,this)">2×2</button>
+      <button class="grid-btn" data-cols="3" data-rows="2" onclick="setGrid(3,2,this)">2×3</button>
+      <button class="grid-btn" data-cols="3" data-rows="3" onclick="setGrid(3,3,this)">3×3</button>
+      <button class="grid-btn" data-cols="4" data-rows="4" onclick="setGrid(4,4,this)">4×4</button>
+    </div>
+
+    <!-- Auto refresh -->
+    <div class="refresh-wrap">
+      🔄
+      <input type="number" id="refreshSec" value="0" min="0" max="3600" title="Auto-refresh interval (0 = off)" />
+      <span>sec</span>
+    </div>
+    <button class="btn btn-green" id="autoRefreshBtn" onclick="toggleAutoRefresh()">▶ Start</button>
+    <button class="btn btn-danger" onclick="stopAll()">⏹ Stop All</button>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <span class="status-dot idle" id="liveIndicator"></span>
+  <span id="statusText">Ready — 2 panels active</span>
+  <span>|</span>
+  <span class="refresh-timer" id="refreshTimerDisplay"></span>
+  <span id="loadedCount" style="margin-left:auto"></span>
+</div>
+
+<!-- GRID -->
+<div class="grid-container" id="gridContainer" style="grid-template-columns: repeat(2,1fr); grid-template-rows: repeat(1,1fr);"></div>
+
+<!-- BATCH MODAL -->
+<div class="modal-overlay" id="batchModal">
+  <div class="modal">
+    <h2>📋 Batch Load URLs</h2>
+    <p>Enter one URL per line. They will be loaded into panels in order.</p>
+    <textarea id="batchUrls" placeholder="https://youtube.com/watch?v=dQw4w9WgXcQ&#10;https://youtube.com/watch?v=...&#10;https://example.com"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeBatchModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="applyBatchUrls()">▶ Load URLs</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let panelCount = 2;
+  let panels = [];
+  let autoRefreshInterval = null;
+  let refreshRunning = false;
+  let countdown = 0;
+  let countdownInterval = null;
+
+  // ── Build panels ──────────────────────────────────────────────
+  function createPanels(count) {
+    const container = document.getElementById('gridContainer');
+    container.innerHTML = '';
+    panels = [];
+
+    for (let i = 0; i < count; i++) {
+      const panel = document.createElement('div');
+      panel.className = 'panel';
+      panel.id = `panel-${i}`;
+      panel.innerHTML = `
+        <div class="panel-header">
+          <span class="panel-num">#${i + 1}</span>
+          <input class="panel-url-input" id="url-${i}" type="text" placeholder="https://youtube.com/watch?v=... or any URL" />
+          <div class="panel-actions">
+            <button class="panel-btn go" title="Load" onclick="loadPanel(${i})">▶</button>
+            <button class="panel-btn reload" title="Reload" onclick="reloadPanel(${i})">↺</button>
+            <button class="panel-btn" title="Clear" onclick="clearPanel(${i})">✕</button>
+          </div>
+        </div>
+        <div class="panel-frame-wrap">
+          <div class="panel-overlay" id="overlay-${i}">
+            <div class="overlay-icon">🎬</div>
+            <div class="overlay-text">Enter a URL above and click ▶<br/><small style="opacity:0.6">YouTube, websites, and embed links supported</small></div>
+          </div>
+          <iframe id="frame-${i}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        </div>
+      `;
+      container.appendChild(panel);
+      panels.push({ loaded: false });
+    }
+    updateStatus();
+  }
+
+  // ── URL helpers ──────────────────────────────────────────────
+  function normalizeUrl(raw) {
+    if (!raw || !raw.trim()) return '';
+    let url = raw.trim();
+
+    // Convert youtube.com/watch?v=ID → youtube.com/embed/ID
+    const ytMatch = url.match(/(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (ytMatch) {
+      return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0`;
+    }
+
+    // Add https:// if missing
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    return url;
+  }
+
+  // ── Panel controls ─────────────────────────────────────────────
+  function loadPanel(i) {
+    const rawUrl = document.getElementById(`url-${i}`).value;
+    const url = normalizeUrl(rawUrl);
+    if (!url) return;
+
+    const frame = document.getElementById(`frame-${i}`);
+    const overlay = document.getElementById(`overlay-${i}`);
+    frame.src = url;
+    overlay.classList.add('hidden');
+    panels[i].loaded = true;
+    document.getElementById(`panel-${i}`).classList.add('active-panel');
+    updateStatus();
+  }
+
+  function reloadPanel(i) {
+    const frame = document.getElementById(`frame-${i}`);
+    if (frame.src && frame.src !== 'about:blank' && frame.src !== window.location.href) {
+      frame.src = frame.src;
+    }
+  }
+
+  function clearPanel(i) {
+    const frame = document.getElementById(`frame-${i}`);
+    const overlay = document.getElementById(`overlay-${i}`);
+    frame.src = '';
+    overlay.classList.remove('hidden');
+    panels[i].loaded = false;
+    document.getElementById(`panel-${i}`).classList.remove('active-panel');
+    document.getElementById(`url-${i}`).value = '';
+    updateStatus();
+  }
+
+  function loadAllPanels() {
+    const global = document.getElementById('globalUrl').value.trim();
+    for (let i = 0; i < panels.length; i++) {
+      if (global) {
+        document.getElementById(`url-${i}`).value = global;
+      }
+      const hasUrl = document.getElementById(`url-${i}`).value.trim();
+      if (hasUrl) loadPanel(i);
+    }
+  }
+
+  function stopAll() {
+    for (let i = 0; i < panels.length; i++) {
+      const frame = document.getElementById(`frame-${i}`);
+      frame.src = '';
+      const overlay = document.getElementById(`overlay-${i}`);
+      overlay.classList.remove('hidden');
+      panels[i].loaded = false;
+      document.getElementById(`panel-${i}`).classList.remove('active-panel');
+    }
+    stopAutoRefresh();
+    updateStatus();
+  }
+
+  // ── Grid layouts ─────────────────────────────────────────────
+  function setGrid(cols, rows, btn) {
+    document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    panelCount = cols * rows;
+    const container = document.getElementById('gridContainer');
+    container.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    container.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+    createPanels(panelCount);
+  }
+
+  // ── Auto Refresh ──────────────────────────────────────────────
+  function toggleAutoRefresh() {
+    if (refreshRunning) { stopAutoRefresh(); return; }
+    const sec = parseInt(document.getElementById('refreshSec').value);
+    if (!sec || sec < 1) { alert('Set a refresh interval (seconds) first.'); return; }
+    startAutoRefresh(sec);
+  }
+
+  function startAutoRefresh(sec) {
+    refreshRunning = true;
+    document.getElementById('autoRefreshBtn').textContent = '⏸ Pause';
+    document.getElementById('autoRefreshBtn').className = 'btn btn-danger';
+    document.getElementById('liveIndicator').className = 'status-dot live';
+    countdown = sec;
+    updateCountdown();
+    countdownInterval = setInterval(updateCountdown, 1000);
+    autoRefreshInterval = setInterval(() => {
+      for (let i = 0; i < panels.length; i++) {
+        if (panels[i].loaded) reloadPanel(i);
+      }
+      countdown = sec;
+    }, sec * 1000);
+  }
+
+  function updateCountdown() {
+    const display = document.getElementById('refreshTimerDisplay');
+    if (!refreshRunning) { display.textContent = ''; return; }
+    display.textContent = `⟳ next refresh in ${countdown}s`;
+    countdown--;
+    if (countdown < 0) countdown = parseInt(document.getElementById('refreshSec').value);
+  }
+
+  function stopAutoRefresh() {
+    refreshRunning = false;
+    clearInterval(autoRefreshInterval);
+    clearInterval(countdownInterval);
+    document.getElementById('autoRefreshBtn').textContent = '▶ Start';
+    document.getElementById('autoRefreshBtn').className = 'btn btn-green';
+    document.getElementById('liveIndicator').className = 'status-dot idle';
+    document.getElementById('refreshTimerDisplay').textContent = '';
+  }
+
+  // ── Status ────────────────────────────────────────────────────
+  function updateStatus() {
+    const loaded = panels.filter(p => p.loaded).length;
+    document.getElementById('statusText').textContent =
+      `${panelCount} panels · ${loaded} loaded`;
+    document.getElementById('loadedCount').textContent =
+      loaded > 0 ? `✅ ${loaded} active` : '';
+  }
+
+  // ── Batch Modal ───────────────────────────────────────────────
+  function openBatchModal() { document.getElementById('batchModal').classList.add('open'); }
+  function closeBatchModal() { document.getElementById('batchModal').classList.remove('open'); }
+
+  function applyBatchUrls() {
+    const lines = document.getElementById('batchUrls').value
+      .split('\n').map(l => l.trim()).filter(Boolean);
+    lines.forEach((url, i) => {
+      if (i < panels.length) {
+        document.getElementById(`url-${i}`).value = url;
+        loadPanel(i);
+      }
+    });
+    closeBatchModal();
+  }
+
+  // Close modal on backdrop click
+  document.getElementById('batchModal').addEventListener('click', function(e) {
+    if (e.target === this) closeBatchModal();
+  });
+
+  // Enter key in global url field
+  document.getElementById('globalUrl').addEventListener('keydown', e => {
+    if (e.key === 'Enter') loadAllPanels();
+  });
+
+  // ── Init ──────────────────────────────────────────────────────
+  createPanels(2);
+</script>
+</body>
+</html>
